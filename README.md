@@ -80,3 +80,7 @@ Run the shortcut checks without a connected LG:
 ```bat
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Test-DualMode.ps1
 ```
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
