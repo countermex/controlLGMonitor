@@ -20,7 +20,7 @@ function Resolve-LGDisplay {
         return $Name
     }
 
-    $resolver = Join-Path $PSScriptRoot "Resolve-LGGX9-ByDdcModel.ps1"
+    $resolver = Join-Path $PSScriptRoot "Resolve-LG45GX950ADisplay.ps1"
     & $resolver -PhysicalMonitor
 }
 

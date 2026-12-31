@@ -174,7 +174,7 @@ if ($ListCandidates) {
 }
 
 if (-not $targets.Count) {
-    throw "LG not active or not recognized. Connect the LG to the PC, enable Extend, then run lg-detect-display.bat."
+    throw "LG not active or not recognized. Connect the LG to the PC, enable Extend, then run diagnostics\lg-detect-display.bat."
 }
 if ($targets.Count -gt 1) { throw "Multiple LG candidates. Specify -Display DISPLAYn." }
 $best = $targets[0]

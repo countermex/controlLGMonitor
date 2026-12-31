@@ -1,75 +1,95 @@
 # LG 45GX950A Control Scripts
 
-Switch inputs, toggle Dual Mode, and change Windows display modes on the LG 45GX950A. The same shortcuts work with [NVIDIA](#nvidia) and [AMD](#amd) drivers. The scripts choose the GPU driving the LG each time you run them.
+Switch between **24.5-inch 16:9 gaming at 330 Hz** and **full-screen 5K2K at 165 Hz**, or select a monitor input from Windows. The same shortcuts support [NVIDIA](#nvidia) and [AMD](#amd).
 
-Keep the scripts and `LgDisplay.cs` together. Use 64-bit Windows PowerShell, enable DDC/CI on the LG, and make sure Windows has the monitor active. Run these checks from the project folder before switching inputs:
+Use 64-bit Windows PowerShell with the graphics driver installed. Enable DDC/CI on the LG and make sure Windows has it active. Keep the folders together. If you have desktop shortcuts or hotkeys pointing to the old root-level files, update their paths.
+
+| Folder | Contents |
+| --- | --- |
+| [dual-mode](dual-mode/) | Gaming and native-resolution presets |
+| [inputs](inputs/) | HDMI, DisplayPort and USB-C switching |
+| [diagnostics](diagnostics/) | Read-only display and DDC checks |
+| [scripts](scripts/) | Shared PowerShell commands and C# driver bridge |
+| [tests](tests/) | Offline Dual Mode regression checks |
+
+## Quick start
+
+Run these commands from the repository root in Command Prompt. They do not change the display.
 
 ```bat
-lg-detect-display.bat
-lg-input.bat -Probe
-lg-input.bat -Target dp -WhatIf
+diagnostics\lg-detect-display.bat
+"dual-mode\24.5-inch 16x9 330Hz.bat" -WhatIf
+"dual-mode\39-inch 21x9 165Hz.bat" -WhatIf
+inputs\lg-input.bat -Probe
+inputs\lg-input.bat -Target dp -WhatIf
 ```
 
-Check that the selected display is the LG and the GPU matches the cable connection. These commands do not change the input. If Windows renumbers the displays, run detection again.
+Check the selected monitor and GPU. Detection uses the LG identifiers `GSM7862`, `GSM7869` and `GSM786C`, then falls back to characteristic display modes on LG monitors. If multiple candidates match, specify the current display, for example `-Display DISPLAY2`. Windows can renumber displays after a mode change, so prefer automatic detection.
+
+## Dual Mode
+
+Double-click a shortcut in [dual-mode](dual-mode/) to apply it. Both GPU families use Windows DDC/CI through DXVA2, followed by a Windows display mode change.
+
+| Shortcut | Picture | Windows timing | VCP 0xB1 |
+| --- | --- | --- | --- |
+| `24.5-inch 16x9 330Hz.bat` | Centered 16:9 | 1920x1080 at 330 Hz | `8455 (0x2107)` |
+| `27-inch 16x9 330Hz.bat` | Centered 16:9 | 1920x1080 at 330 Hz | `8452 (0x2104)` |
+| `34-inch 21x9 330Hz.bat` | Ultrawide | 2560x1080 at 330 Hz | `8450 (0x2102)` |
+| `37-inch 16x9 330Hz.bat` | Full height, side bars | 1920x1080 at 330 Hz | `8454 (0x2106)` |
+| `39-inch 21x9 330Hz.bat` | Full Wide | 2560x1080 at 330 Hz | `8448 (0x2100)` |
+| `39-inch 21x9 165Hz.bat` | Full Wide, Windows Extend | 5120x2160 at 165 Hz | `8704 (0x2200)` |
+
+The two **39-inch** labels refer to the same standard Full Wide area on this setup, not an additional cropped size. The **37-inch** label denotes full-height 16:9. These are shortcut labels, not measurements of the panel.
+
+Add `-WhatIf` to preview a shortcut without changing the display. For command-line use, `lg-dual-mode.bat -Mode 24.5inch` sends just the monitor command. Add `-ApplyTiming` for the full shortcut behavior. Other modes are `27inch`, `34inch`, `full-height`, `full-wide` and `native`. The aliases `on` and `game` select 24.5-inch; `off` and `normal` select native 5K2K.
+
+The 24.5-inch size is part of the `0xB1` value. Do not send a separate `0xF4 = 7` command for this preset. [Set-LG45GX950ADualMode.ps1](scripts/Set-LG45GX950ADualMode.ps1) defines all presets.
+
+### Size verification
+
+The table combines Windows timing checks with visual checks on this LG. Windows reports the same resolution for several sizes, so the timing alone cannot identify the visible area.
+
+| Tested code | Observation on this monitor |
+| --- | --- |
+| `0x2101` | 2560x1080 at 330 Hz. The menu label disagreed with the picture, which looked the same width as Full Wide. |
+| `0x2103` | 1920x1080 at 330 Hz, full height without a size label. |
+| `0x2105` | 1920x1080 at 330 Hz, smaller window without a size label. |
+| `0x2206` | Full width at 5120x2160, not Off 16:9. The command alone returned Windows to 60 Hz. Use the 165 Hz shortcut to restore 165 Hz. |
+
+## Input switching
+
+Use `inputs\lg-input.bat -Target dp` for a real input request without changing the Windows layout. Use a connected source and keep the monitor joystick available. Switching away may disconnect the LG from Windows, in which case you must select the PC input manually to regain control.
+
+| Shortcut in [inputs](inputs/) | Target | LG value | Windows layout |
+| --- | --- | --- | --- |
+| `lg-to-hdmi1.bat` | `hdmi1` | `0x90` | Unchanged |
+| `lg-to-hdmi2.bat` | `hdmi2` | `0x91` | Unchanged |
+| `lg-to-dp.bat` or `MonitorOn.bat` | `dp` | `0xD0` | Extend first |
+| `lg-to-usbc.bat` or `MonitorOff.bat` | `usbc` or `usb-c` | `0xD1` | External only after driver success |
+| `lg-windows-external-hdmi1.bat` | `hdmi1` | `0x90` | External only first |
+
+Only the generic **input** launcher supports `-WhatIf`. Dedicated input shortcuts make real changes. The driver accepts the LG packet at destination `0x6E` with source `0x50` and VCP `0xF4`. For DisplayPort the full request is `6E 50 84 03 F4 00 D0 9D`. The current-input probe reads standard VCP `0x60`, which uses different values.
 
 ## NVIDIA
 
-Input switching uses **NvAPI** (`nvapi64.dll`) from the NVIDIA graphics driver. The script maps the Windows display to the NVIDIA GPU and output, then sends the LG command using `NvAPI_I2CWrite`.
-
-The probe reads the current input through Windows DDC/CI. The dry run should say `NVIDIA NvAPI`. Neither check exercises an NVIDIA write. The updated bridge compiled but has not been retested on NVIDIA hardware since the AMD migration.
+The NVIDIA driver supplies NvAPI (`nvapi64.dll`). The script maps the Windows display to the GPU output and uses `NvAPI_I2CWrite` for the alternate LG command. The probe reads through Windows DDC/CI, not NvAPI. The NVIDIA bridge compiles, but has not been retested on NVIDIA hardware since the driver paths were combined.
 
 ## AMD
 
-Input switching uses **AMD Display Library (ADL)** (`atiadlxx.dll`) from the Radeon driver. No separate SDK is required. The script maps the Windows display to a connected AMD output instead of assuming a fixed GPU or bus number.
+The Radeon driver supplies ADL (`atiadlxx.dll`); no SDK installation is required. [LgDisplay.cs](scripts/LgDisplay.cs) matches the Windows display name to one AMD adapter and one connected, mapped logical display. [ADL DDC block access](https://gpuopen-librariesandsdks.github.io/adl/group__I2CDDCEDIDAPI.html) accepts the complete packet without guessing an I2C bus number. The probe prints the ADL adapter and logical display numbers, which may differ from the Windows display number.
 
-The probe should show `AMD ADL`, the adapter and display numbers, and a `VCP 0x60` input value. The dry run checks the AMD mapping without sending a switch command.
+**Verified on an RX 9070 XT over DisplayPort:** Two live round trips reached 1920x1080 at 330 Hz and restored 5120x2160 at 165 Hz. The centered 24.5-inch picture was visually confirmed. The AMD probe read DisplayPort (`0x000F`) from the LG. Switching to another input was not tested; a successful driver call alone does not confirm the monitor changed inputs.
 
-**RX 9070 XT status:** The driver returned a valid input reading from a Samsung monitor. The LG was disconnected, so actual LG switching and Dual Mode on AMD remain unverified. See [AMD migration notes](AMD_MIGRATION_PATHS.md) for test results and recovery steps.
+## Diagnostics and tests
 
-## Shared Controls
+- `diagnostics\lg-detect-display.bat` lists active displays, hardware IDs, GPU names, current timings and the selected LG.
+- `diagnostics\lg-list-ddc-monitors.bat` lists Windows physical monitor names.
+- `diagnostics\lg-capture-dual-mode-state.bat` prints the current timing and VCP `0xB1`. On the tested AMD setup the readback was zero in **both** modes. Check the Windows timing and visible picture instead of treating zero as an Off command.
+- `diagnostics\lg-capture-input-state.bat` reads VCP `0x60` through Windows.
+- If Windows cannot find the LG, select the PC input, enable Extend and run detection again.
 
-Both GPUs use Windows DDC/CI for Dual Mode and Windows display settings for resolution changes. To request a real input switch without changing the Windows desktop layout, run `lg-input.bat -Target dp` with a live DisplayPort source. Other targets are `hdmi1`, `hdmi2`, and `usbc`. Keep the monitor joystick available in case Windows loses access after switching.
-
-## Main PowerShell Scripts
-
-| File | Description |
-| --- | --- |
-| `Set-LG45GX950ADualMode.ps1` | Sends standard DDC/CI VCP commands through Windows Dxva2. Used for LG Dual Mode: `VCP 0xB1 = 8448` turns Dual Mode on, and `VCP 0xB1 = 8704` returns to normal/native mode. Also supports `-ListMonitors`, `-WhatIf`, and raw `-VcpCode`/`-Value` testing. |
-| `Set-LG45GX950AInput.ps1` | Switches LG inputs via AMD ADL or NVIDIA NvAPI. Supports `hdmi1`, `hdmi2`, `dp`, and `usbc`, plus `-ListCodes`, `-Probe`, `-WhatIf`, and `-CompileOnly`. |
-| `Set-LG45GX950AAltVcp.ps1`, `LgDisplay.cs` | Shared alternate-address VCP bridge. Uses the driver of the GPU connected to the selected display. Keep both files beside the scripts. |
-| `Set-WindowsDisplayMode.ps1` | Sets the Windows display mode for a target display using `ChangeDisplaySettingsEx`. Used by the 1080p 24.5-inch and 5K2K wrappers. |
-| `Resolve-LG45GX950ADisplay.ps1` | Detects the LG by monitor hardware ID, with a display-mode fallback for other LG IDs. |
-
-## Dual Mode Wrappers
-
-| File | Description |
-| --- | --- |
-| `lg-dual-mode.bat` | Generic wrapper for `Set-LG45GX950ADualMode.ps1`. Example: `lg-dual-mode.bat -Mode on -WhatIf`. |
-| `lg-detect-display.bat` | Shows which Windows display number the scripts will auto-select for the LG monitor. |
-| `lg-dual-mode-on.bat` | Auto-detects the LG display and turns LG Dual Mode on, enabling the monitor-side high-refresh mode such as WFHD/FHD 330 Hz. |
-| `lg-dual-mode-off.bat` | Auto-detects the LG display, turns LG Dual Mode off, then asks Windows to restore `5120x2160 @ 165Hz`. |
-| `lg-mode-game.bat` | Friendly alias for `lg-dual-mode-on.bat`. |
-| `lg-mode-1080p-24-5.bat` | Applies the captured 24.5-inch 1080p preset (`VCP 0xF4 = 7`), enables Dual Mode, then asks Windows for `1920x1080 @ 330Hz`. |
-| `lg-mode-5k2k-165.bat` | Friendly alias for `lg-dual-mode-off.bat`. |
-| `lg-list-ddc-monitors.bat` | Lists DDC/CI physical monitor targets detected by Windows, such as `\\.\DISPLAY2\Monitor0`. |
-
-## Input Switching Wrappers
-
-| File | Description |
-| --- | --- |
-| `lg-input.bat` | Generic wrapper for `Set-LG45GX950AInput.ps1`. Example: `lg-input.bat -Target usbc -WhatIf`. |
-| `lg-to-hdmi1.bat` | Switches the LG monitor input to HDMI 1. |
-| `lg-to-hdmi2.bat` | Switches the LG monitor input to HDMI 2. |
-| `lg-to-dp.bat` | Enables Windows Extend, then requests DisplayPort. |
-| `lg-to-usbc.bat` | Requests USB-C, then runs Windows external-only mode if the driver accepted the request. |
-| `lg-windows-external-hdmi1.bat` | Runs `DisplaySwitch.exe /external`, then switches the LG monitor to HDMI 1. Useful for moving Windows to the external LG display and selecting the matching input. |
-
-## Dual Mode Checks
-
-Use the generic wrapper for dry runs. The dedicated shortcuts perform real changes.
+Run the shortcut checks without a connected LG:
 
 ```bat
-lg-dual-mode.bat -Mode on -WhatIf
-lg-dual-mode.bat -Mode off -WhatIf
-lg-list-ddc-monitors.bat
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Test-DualMode.ps1
 ```

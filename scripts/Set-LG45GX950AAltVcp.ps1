@@ -56,7 +56,7 @@ if (-not $CompileOnly) {
     }
 
     if ($screen.Monitor -notlike 'GSM*') {
-        throw "Refusing LG commands on $($screen.Monitor). Run lg-detect-display.bat."
+        throw "Refusing LG commands on $($screen.Monitor). Run diagnostics\lg-detect-display.bat."
     }
     $packet = [LgDdcAlt.Screen]::Packet($SourceAddress, $VcpCode, $Value)
     $payloadText = [BitConverter]::ToString($packet).Replace('-', ' ')

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("on", "off", "game", "normal", "native")]
+    [ValidateSet("on", "off", "game", "normal", "native", "24.5inch", "27inch", "34inch", "full-height", "full-wide")]
     [string]$Mode,
 
     [string]$Display = "Auto",
@@ -7,6 +7,7 @@ param(
     [byte]$VcpCode = 0xB1,
     [uint32]$Value,
 
+    [switch]$ApplyTiming,
     [switch]$ListMonitors,
     [switch]$WhatIf,
     [switch]$CompileOnly
@@ -46,14 +47,29 @@ function Get-DisplayParts {
     }
 }
 
+if ($ApplyTiming -and -not $Mode) {
+    throw "Specify -Mode on or off with -ApplyTiming."
+}
 if ($Mode) {
-    switch ($Mode) {
-        { $_ -in @("on", "game") } {
-            $Value = 8448
-        }
-        { $_ -in @("off", "normal", "native") } {
-            $Value = 8704
-        }
+    if ($PSBoundParameters.ContainsKey('VcpCode') -or $PSBoundParameters.ContainsKey('Value')) {
+        throw "Use either -Mode or a raw VCP command, not both."
+    }
+    # These are observed LG commands, not sequential screen-size indices.
+    $Value = switch ($Mode) {
+        { $_ -in @("on", "game", "24.5inch") } { 0x2107 }
+        "27inch"                             { 0x2104 }
+        "full-height"                        { 0x2106 }
+        "34inch"                             { 0x2102 }
+        "full-wide"                          { 0x2100 }
+        { $_ -in @("off", "normal", "native") } { 0x2200 }
+    }
+    $enable = $Value -ne 0x2200
+    if (-not $enable) {
+        $timing = @{Width = 5120; Height = 2160; Frequency = 165}
+    } elseif ($Mode -in @("34inch", "full-wide")) {
+        $timing = @{Width = 2560; Height = 1080; Frequency = 330}
+    } else {
+        $timing = @{Width = 1920; Height = 1080; Frequency = 330}
     }
 }
 
@@ -240,18 +256,33 @@ if ($ListMonitors) {
     exit 0
 }
 
-if (-not $Value) {
-    throw "Missing value. Use -Mode on, -Mode off, or pass -VcpCode 0xB1 -Value 8448/8704."
+if (-not $Mode -and -not $PSBoundParameters.ContainsKey('Value')) {
+    throw "Specify -Mode on, -Mode off, or a raw -VcpCode and -Value."
 }
 
+$autoDetect = -not $Display -or $Display -eq 'Auto'
 $Display = Resolve-LGDisplay $Display
 $parts = Get-DisplayParts $Display
 $valueHex = "0x{0:X4}" -f $Value
 
 if ($WhatIf) {
     "Would set {0}\Monitor{1} VCP 0x{2:X2} to {3} ({4})" -f $parts.Base, $parts.MonitorIndex, $VcpCode, $Value, $valueHex
-    exit 0
+} else {
+    [LgDualMode.Ddc]::SetValue($parts.Base, $parts.MonitorIndex, $VcpCode, $Value)
+    "Set {0}\Monitor{1} VCP 0x{2:X2} to {3} ({4})" -f $parts.Base, $parts.MonitorIndex, $VcpCode, $Value, $valueHex
 }
 
-[LgDualMode.Ddc]::SetValue($parts.Base, $parts.MonitorIndex, $VcpCode, $Value)
-"Set {0}\Monitor{1} VCP 0x{2:X2} to {3} ({4})" -f $parts.Base, $parts.MonitorIndex, $VcpCode, $Value, $valueHex
+if ($ApplyTiming) {
+    if (-not $WhatIf) { Start-Sleep -Seconds 2 }
+    if (-not $enable) {
+        if ($WhatIf) {
+            "Would enable Windows Extend"
+        } else {
+            DisplaySwitch.exe /extend
+            Start-Sleep -Seconds 2
+        }
+    }
+    # Windows may renumber displays as the LG advertises its new timings.
+    $target = if ($autoDetect) { 'Auto' } else { $parts.Base }
+    & (Join-Path $PSScriptRoot 'Set-WindowsDisplayMode.ps1') -Display $target @timing -WhatIf:$WhatIf
+}
