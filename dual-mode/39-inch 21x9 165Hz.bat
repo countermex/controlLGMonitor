@@ -1,2 +1,2 @@
 @echo off
-call "%~dp0lg-dual-mode.bat" -Mode native -ApplyTiming %*
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\scripts\Set-LG45GX950ADualMode.ps1" -Mode 39inch-165 -ApplyTiming %*

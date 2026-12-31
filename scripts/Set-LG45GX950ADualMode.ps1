@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("on", "off", "game", "normal", "native", "24.5inch", "27inch", "34inch", "full-height", "full-wide")]
+    [ValidateSet("24.5inch", "27inch", "34inch", "37inch", "39inch-330", "39inch-165")]
     [string]$Mode,
 
     [string]$Display = "Auto",
@@ -48,7 +48,7 @@ function Get-DisplayParts {
 }
 
 if ($ApplyTiming -and -not $Mode) {
-    throw "Specify -Mode on or off with -ApplyTiming."
+    throw "Specify a size preset with -ApplyTiming, for example -Mode 24.5inch."
 }
 if ($Mode) {
     if ($PSBoundParameters.ContainsKey('VcpCode') -or $PSBoundParameters.ContainsKey('Value')) {
@@ -56,17 +56,17 @@ if ($Mode) {
     }
     # These are observed LG commands, not sequential screen-size indices.
     $Value = switch ($Mode) {
-        { $_ -in @("on", "game", "24.5inch") } { 0x2107 }
-        "27inch"                             { 0x2104 }
-        "full-height"                        { 0x2106 }
-        "34inch"                             { 0x2102 }
-        "full-wide"                          { 0x2100 }
-        { $_ -in @("off", "normal", "native") } { 0x2200 }
+        "24.5inch"   { 0x2107 }
+        "27inch"     { 0x2104 }
+        "34inch"     { 0x2102 }
+        "37inch"     { 0x2106 }
+        "39inch-330" { 0x2100 }
+        "39inch-165" { 0x2200 }
     }
     $enable = $Value -ne 0x2200
     if (-not $enable) {
         $timing = @{Width = 5120; Height = 2160; Frequency = 165}
-    } elseif ($Mode -in @("34inch", "full-wide")) {
+    } elseif ($Mode -in @("34inch", "39inch-330")) {
         $timing = @{Width = 2560; Height = 1080; Frequency = 330}
     } else {
         $timing = @{Width = 1920; Height = 1080; Frequency = 330}
@@ -257,7 +257,7 @@ if ($ListMonitors) {
 }
 
 if (-not $Mode -and -not $PSBoundParameters.ContainsKey('Value')) {
-    throw "Specify -Mode on, -Mode off, or a raw -VcpCode and -Value."
+    throw "Specify a size preset with -Mode, or a raw -VcpCode and -Value."
 }
 
 $autoDetect = -not $Display -or $Display -eq 'Auto'

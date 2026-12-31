@@ -41,7 +41,7 @@ Double-click a shortcut in [dual-mode](dual-mode/) to apply it. Both GPU familie
 
 The two **39-inch** labels refer to the same standard Full Wide area on this setup, not an additional cropped size. The **37-inch** label denotes full-height 16:9. These are shortcut labels, not measurements of the panel.
 
-Add `-WhatIf` to preview a shortcut without changing the display. For command-line use, `lg-dual-mode.bat -Mode 24.5inch` sends just the monitor command. Add `-ApplyTiming` for the full shortcut behavior. Other modes are `27inch`, `34inch`, `full-height`, `full-wide` and `native`. The aliases `on` and `game` select 24.5-inch; `off` and `normal` select native 5K2K.
+Add `-WhatIf` to preview a shortcut without changing the display. For direct PowerShell use, the six `-Mode` values are `24.5inch`, `27inch`, `34inch`, `37inch`, `39inch-330` and `39inch-165`. Add `-ApplyTiming` to change the Windows resolution and refresh rate as well as the monitor preset.
 
 The 24.5-inch size is part of the `0xB1` value. Do not send a separate `0xF4 = 7` command for this preset. [Set-LG45GX950ADualMode.ps1](scripts/Set-LG45GX950ADualMode.ps1) defines all presets.
 
