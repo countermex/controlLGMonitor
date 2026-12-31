@@ -1,6 +1,6 @@
 # LG 45GX950A Control Scripts
 
-Switch between **24.5-inch 16:9 gaming at 330 Hz** and **full-screen 5K2K at 165 Hz**, or select a monitor input from Windows. The same shortcuts support [NVIDIA](#nvidia) and [AMD](#amd).
+Choose from **seven [Dual Mode presets](#dual-mode)** for 16:9 and 21:9 gaming: 1080p or ultrawide 1080p at **330 Hz**, and 4K or 5K2K at **165 Hz**. Switch between [HDMI 1, HDMI 2, DisplayPort, and USB-C](#input-switching) directly from Windows. The same shortcuts support [NVIDIA](#nvidia) and [AMD](#amd).
 
 Use 64-bit Windows PowerShell with the graphics driver installed. Enable DDC/CI on the LG and make sure Windows has it active. Keep the folders together.
 
