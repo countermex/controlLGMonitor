@@ -1,4 +1,3 @@
 @echo off
 
-DisplaySwitch.exe /extend
-.\lg-to-dp.bat
+"%~dp0lg-to-dp.bat"

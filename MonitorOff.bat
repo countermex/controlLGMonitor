@@ -1,4 +1,3 @@
 @echo off
 
-.\lg-tp-usbc.bat
-DisplaySwitch.exe /external
+"%~dp0lg-to-usbc.bat"
