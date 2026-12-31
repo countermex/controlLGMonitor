@@ -29,7 +29,7 @@ namespace LgDdcAlt
         // PnP IDs recorded by Windows for this same UltraGear in different modes.
         public bool KnownLg
         {
-            get { return Monitor == "GSM7862" || Monitor == "GSM7869" || Monitor == "GSM786C"; }
+            get { return Monitor == "GSM7862" || Monitor == "GSM7869" || Monitor == "GSM786C" || Monitor == "GSM786F"; }
         }
 
         public static Screen Find(string name)

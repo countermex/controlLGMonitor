@@ -11,7 +11,7 @@ function Test-Preset {
 
     $expected = @(
         "Would set \\.\DISPLAY999\Monitor0 VCP 0xB1 to $Command"
-        if ($Timing -eq '5120x2160 @165Hz') { 'Would enable Windows Extend' }
+        if ($Timing -like '* @165Hz') { 'Would enable Windows Extend' }
         "Would set \\.\DISPLAY999 to $Timing"
     )
     if (($output -join '|') -ne ($expected -join '|')) {
@@ -24,5 +24,6 @@ Test-Preset '24.5-inch 16x9 330Hz.bat' '8455 (0x2107)' '1920x1080 @330Hz'
 Test-Preset '27-inch 16x9 330Hz.bat' '8452 (0x2104)' '1920x1080 @330Hz'
 Test-Preset '34-inch 21x9 330Hz.bat' '8450 (0x2102)' '2560x1080 @330Hz'
 Test-Preset '37-inch 16x9 330Hz.bat' '8454 (0x2106)' '1920x1080 @330Hz'
+Test-Preset '37-inch 16x9 165Hz.bat' '8705 (0x2201)' '3840x2160 @165Hz'
 Test-Preset '39-inch 21x9 330Hz.bat' '8448 (0x2100)' '2560x1080 @330Hz'
 Test-Preset '39-inch 21x9 165Hz.bat' '8704 (0x2200)' '5120x2160 @165Hz'

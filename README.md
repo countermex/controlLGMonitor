@@ -19,12 +19,13 @@ Run these commands from the repository root in Command Prompt. They do not chang
 ```bat
 diagnostics\lg-detect-display.bat
 "dual-mode\24.5-inch 16x9 330Hz.bat" -WhatIf
+"dual-mode\37-inch 16x9 165Hz.bat" -WhatIf
 "dual-mode\39-inch 21x9 165Hz.bat" -WhatIf
 inputs\lg-input.bat -Probe
 inputs\lg-input.bat -Target dp -WhatIf
 ```
 
-Check the selected monitor and GPU. Detection uses the LG identifiers `GSM7862`, `GSM7869` and `GSM786C`, then falls back to characteristic display modes on LG monitors. If multiple candidates match, specify the current display, for example `-Display DISPLAY2`. Windows can renumber displays after a mode change, so prefer automatic detection.
+Check the selected monitor and GPU. Detection uses the LG identifiers `GSM7862`, `GSM7869`, `GSM786C` and `GSM786F`, then falls back to characteristic display modes on LG monitors. If multiple candidates match, specify the current display, for example `-Display DISPLAY2`. Windows can renumber displays after a mode change, so prefer automatic detection.
 
 ## Dual Mode
 
@@ -36,12 +37,13 @@ Double-click a shortcut in [dual-mode](dual-mode/) to apply it. Both GPU familie
 | `27-inch 16x9 330Hz.bat` | Centered 16:9 | 1920x1080 at 330 Hz | `8452 (0x2104)` |
 | `34-inch 21x9 330Hz.bat` | Ultrawide | 2560x1080 at 330 Hz | `8450 (0x2102)` |
 | `37-inch 16x9 330Hz.bat` | Full height, side bars | 1920x1080 at 330 Hz | `8454 (0x2106)` |
+| `37-inch 16x9 165Hz.bat` | Off 16:9, Windows Extend | 3840x2160 at 165 Hz | `8705 (0x2201)` |
 | `39-inch 21x9 330Hz.bat` | Full Wide | 2560x1080 at 330 Hz | `8448 (0x2100)` |
 | `39-inch 21x9 165Hz.bat` | Full Wide, Windows Extend | 5120x2160 at 165 Hz | `8704 (0x2200)` |
 
 The two **39-inch** labels refer to the same standard Full Wide area on this setup, not an additional cropped size. The **37-inch** label denotes full-height 16:9. These are shortcut labels, not measurements of the panel.
 
-Add `-WhatIf` to preview a shortcut without changing the display. For direct PowerShell use, the six `-Mode` values are `24.5inch`, `27inch`, `34inch`, `37inch`, `39inch-330` and `39inch-165`. Add `-ApplyTiming` to change the Windows resolution and refresh rate as well as the monitor preset.
+Add `-WhatIf` to preview a shortcut without changing the display. For direct PowerShell use, the seven `-Mode` values are `24.5inch`, `27inch`, `34inch`, `37inch` (330 Hz), `37inch-165`, `39inch-330` and `39inch-165`. Add `-ApplyTiming` to change the Windows resolution and refresh rate as well as the monitor preset.
 
 The 24.5-inch size is part of the `0xB1` value. Do not send a separate `0xF4 = 7` command for this preset. [Set-LG45GX950ADualMode.ps1](scripts/Set-LG45GX950ADualMode.ps1) defines all presets.
 
@@ -49,12 +51,14 @@ The 24.5-inch size is part of the `0xB1` value. Do not send a separate `0xF4 = 7
 
 The table combines Windows timing checks with visual checks on this LG. Windows reports the same resolution for several sizes, so the timing alone cannot identify the visible area.
 
+On the RX 9070 XT, the Off 16:9 shortcut switched from 1920x1080 at 330 Hz to 3840x2160 at 165 Hz. The LG reported `GSM786F`, matching the manually selected Off 16:9 preset. Full Wide at 5K2K reports `GSM7862` instead.
+
 | Tested code | Observation on this monitor |
 | --- | --- |
 | `0x2101` | 2560x1080 at 330 Hz. The menu label disagreed with the picture, which looked the same width as Full Wide. |
 | `0x2103` | 1920x1080 at 330 Hz, full height without a size label. |
 | `0x2105` | 1920x1080 at 330 Hz, smaller window without a size label. |
-| `0x2206` | Full width at 5120x2160, not Off 16:9. The command alone returned Windows to 60 Hz. Use the 165 Hz shortcut to restore 165 Hz. |
+| `0x2206` | Full width, not Off 16:9. Use `0x2201` for the monitor's 16:9 Off mode (`GSM786F`), then request 3840x2160 at 165 Hz. |
 
 ## Input switching
 

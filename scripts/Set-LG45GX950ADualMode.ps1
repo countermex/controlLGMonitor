@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("24.5inch", "27inch", "34inch", "37inch", "39inch-330", "39inch-165")]
+    [ValidateSet("24.5inch", "27inch", "34inch", "37inch", "37inch-165", "39inch-330", "39inch-165")]
     [string]$Mode,
 
     [string]$Display = "Auto",
@@ -60,11 +60,13 @@ if ($Mode) {
         "27inch"     { 0x2104 }
         "34inch"     { 0x2102 }
         "37inch"     { 0x2106 }
+        "37inch-165" { 0x2201 }
         "39inch-330" { 0x2100 }
         "39inch-165" { 0x2200 }
     }
-    $enable = $Value -ne 0x2200
-    if (-not $enable) {
+    if ($Mode -eq "37inch-165") {
+        $timing = @{Width = 3840; Height = 2160; Frequency = 165}
+    } elseif ($Mode -eq "39inch-165") {
         $timing = @{Width = 5120; Height = 2160; Frequency = 165}
     } elseif ($Mode -in @("34inch", "39inch-330")) {
         $timing = @{Width = 2560; Height = 1080; Frequency = 330}
@@ -274,7 +276,7 @@ if ($WhatIf) {
 
 if ($ApplyTiming) {
     if (-not $WhatIf) { Start-Sleep -Seconds 2 }
-    if (-not $enable) {
+    if ($timing.Frequency -eq 165) {
         if ($WhatIf) {
             "Would enable Windows Extend"
         } else {
