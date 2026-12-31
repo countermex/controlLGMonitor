@@ -61,11 +61,11 @@ Only the generic **input** launcher supports `-WhatIf`. Dedicated input shortcut
 
 ## NVIDIA
 
-The NVIDIA driver supplies NvAPI (`nvapi64.dll`). The script maps the Windows display to the GPU output and uses `NvAPI_I2CWrite` for the alternate LG command. The probe reads through Windows DDC/CI, not NvAPI.
+The script uses NVIDIA NvAPI to find the GPU output connected to the LG and switch inputs. `-Probe` reads the current input through Windows DDC/CI.
 
 ## AMD
 
-The Radeon driver supplies ADL (`atiadlxx.dll`); no SDK installation is required. [LgDisplay.cs](scripts/LgDisplay.cs) matches the Windows display name to one AMD adapter and one connected, mapped logical display. [ADL DDC block access](https://gpuopen-librariesandsdks.github.io/adl/group__I2CDDCEDIDAPI.html) accepts the complete packet without guessing an I2C bus number. The probe prints the ADL adapter and logical display numbers, which may differ from the Windows display number.
+The script uses AMD Display Library (ADL) to find the adapter and display connected to the LG and switch inputs. `-Probe` reads the current input through ADL and reports the adapter and display numbers.
 
 ## Diagnostics and tests
 
